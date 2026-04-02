@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flappy Gryphon - by Burd</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0f;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    height: 100vh; font-family: 'Georgia', serif; overflow: hidden;
+  }
+  #gameWrapper { position: relative; display: flex; flex-direction: column; align-items: center; }
+  #title {
+    color: #ffd700; font-size: 26px; font-weight: bold;
+    text-shadow: 0 0 10px #ff8800, 2px 2px 0 #8b0000;
+    margin-bottom: 4px; letter-spacing: 3px; text-transform: uppercase;
+  }
+  #subtitle { color: #aaa; font-size: 11px; margin-bottom: 6px; letter-spacing: 1px; }
+  #canvasContainer {
+    position: relative;
+    border: 4px solid #7a5c1e; outline: 2px solid #ffd700;
+    box-shadow: 0 0 30px rgba(255,180,0,0.3);
+  }
+  canvas { display: block; }
+  #hud {
+    width: 400px;
+    background: linear-gradient(180deg, #1a1008 0%, #0d0802 100%);
+    border: 3px solid #7a5c1e; border-top: none;
+    outline: 1px solid #ffd700; outline-offset: -4px;
+    padding: 5px 14px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .hud-item { color: #ffd700; font-size: 12px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+  #overlay {
+    position: absolute; top: 0; left: 0; width: 400px; height: 500px;
+    background: rgba(0,0,0,0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10;
+  }
+  .overlay-title {
+    color: #ffd700; font-size: 24px; font-weight: bold;
+    text-shadow: 0 0 15px #ff8800, 2px 2px 0 #8b0000;
+    text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .overlay-sub { color: #ccc; font-size: 12px; margin-bottom: 14px; text-align: center; line-height: 1.6; }
+  .wc3-btn {
+    background: linear-gradient(180deg, #8b6914 0%, #4a3208 50%, #6b4f10 100%);
+    border: 2px solid #ffd700; color: #ffd700;
+    padding: 8px 22px; font-size: 13px; font-weight: bold;
+    cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+    text-shadow: 1px 1px 0 #000; transition: all 0.15s; font-family: Georgia, serif; margin: 3px;
+  }
+  .wc3-btn:hover {
+    background: linear-gradient(180deg, #c49a1e 0%, #7a5c12 50%, #a07818 100%);
+    box-shadow: 0 0 12px rgba(255,215,0,0.5); transform: translateY(-1px);
+  }
+  .score-display {
+    color: #ffd700; font-size: 42px; font-weight: bold;
+    text-shadow: 0 0 20px #ff8800, 2px 2px 0 #8b0000; margin: 6px 0;
+  }
+  .meme-text {
+    color: #ff6600; font-size: 12px; font-style: italic;
+    text-align: center; margin-bottom: 12px; padding: 0 20px; line-height: 1.5;
+  }
+  #leaderboard {
+    position: absolute; top: 0; left: 0; width: 400px; height: 500px;
+    background: rgba(0,0,0,0.93);
+    display: none; flex-direction: column; align-items: center; padding: 20px; z-index: 20;
+  }
+  #leaderboard h2 {
+    color: #ffd700; font-size: 20px; text-shadow: 0 0 10px #ff8800;
+    margin-bottom: 14px; text-transform: uppercase; letter-spacing: 2px;
+  }
+  .lb-row {
+    width: 100%; display: flex; justify-content: space-between;
+    padding: 5px 10px; margin: 2px 0;
+    background: rgba(255,215,0,0.05); border: 1px solid rgba(255,215,0,0.15);
+    color: #ddd; font-size: 13px;
+  }
+  .lb-row.gold { color: #ffd700; border-color: #ffd700; background: rgba(255,215,0,0.12); }
+  .lb-row.silver { color: #c0c0c0; }
+  .lb-row.bronze { color: #cd7f32; }
+  .lb-rank { width: 30px; text-align: center; font-weight: bold; }
+  .lb-name { flex: 1; padding: 0 8px; }
+  .lb-score { color: #ffd700; font-weight: bold; }
+  #nameInput {
+    position: absolute; top: 0; left: 0; width: 400px; height: 500px;
+    background: rgba(0,0,0,0.92);
+    display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20;
+  }
+  #nameInput h2 { color: #ffd700; font-size: 18px; margin-bottom: 8px; text-align: center; line-height: 1.5; }
+  #nameInput input {
+    background: #1a1008; border: 2px solid #ffd700; color: #ffd700;
+    font-size: 16px; padding: 8px 14px; font-family: Georgia;
+    text-align: center; width: 200px; outline: none; margin-bottom: 12px;
+  }
+  #skinBtn {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(0,0,0,0.6); border: 1px solid #7a5c1e;
+    color: #ffd700; font-size: 11px; padding: 4px 8px;
+    cursor: pointer; z-index: 5; font-family: Georgia;
+  }
+  #skinInput { display: none; }
+  #quoteBox {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    color: #ffcc44; font-size: 12px; font-style: italic;
+    text-shadow: 1px 1px 0 #000; white-space: nowrap;
+    z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  }
+  #quoteBox.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="gameWrapper">
+  <div id="title">⚔️ Flappy Gryphon ⚔️</div>
+  <div id="subtitle">by BURD • @burdxd • @burdgambling</div>
+  <div id="canvasContainer">
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+
+    <div id="overlay">
+      <div class="overlay-title">⚔️ Flappy Gryphon</div>
+      <div class="overlay-sub">Грифон Альянса против башен Орков<br><span style="color:#ffd700">ПРОБЕЛ или клик</span> — лететь</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+        <button class="wc3-btn" onclick="startGame()">▶ В БОЙ!</button>
+        <button class="wc3-btn" onclick="showLeaderboard()">🏆 Рейтинг</button>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:#888">🎨 Свой скин → кнопка в углу</div>
+      <div style="margin-top:8px;color:#88aaff;font-size:11px">📱 @burdxd &nbsp;|&nbsp; 🎰 @burdgambling</div>
+    </div>
+
+    <div id="leaderboard">
+      <h2>🏆 Таблица героев</h2>
+      <div id="lbContent" style="width:100%"></div>
+      <button class="wc3-btn" style="margin-top:14px" onclick="hideLeaderboard()">← Назад</button>
+    </div>
+
+    <div id="nameInput">
+      <h2>⚔️ Ты попал в топ!<br><span style="color:#ff8800;font-size:14px">Введи имя воина</span></h2>
+      <input id="playerName" type="text" maxlength="12" placeholder="Твой ник" />
+      <button class="wc3-btn" onclick="submitScore()">✅ В летопись!</button>
+    </div>
+
+    <button id="skinBtn" onclick="document.getElementById('skinInput').click()">🎨 Скин</button>
+    <input type="file" id="skinInput" accept="image/png,image/jpeg,image/gif" onchange="loadSkin(event)">
+    <div id="quoteBox"></div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-item">💰 Золото: <span id="scoreHud">0</span></div>
+    <div class="hud-item">🏆 Рекорд: <span id="bestHud">0</span></div>
+    <div class="hud-item">👥 Игроков: <span id="playersHud">0</span></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let state = 'idle', score = 0, frame = 0;
+let bird = {x:80,y:250,vy:0,angle:0,flapAnim:0};
+const GRAVITY=0.38, FLAP=-7.5, PIPE_SPEED=2.5, PIPE_W=52, PIPE_GAP=145;
+let pipes=[], particles=[], pipeTimer=0, customSkin=null;
+let clouds=[{x:50,y:60,w:80,s:0.3},{x:200,y:100,w:60,s:0.5},{x:320,y:40,w:90,s:0.2}];
+
+// LEADERBOARD
+function getBoard(){try{return JSON.parse(localStorage.getItem('burd_lb')||'[]');}catch{return[];}}
+function saveBoard(b){localStorage.setItem('burd_lb',JSON.stringify(b));}
+function getBest(){const b=getBoard();return b.length?b[0].score:0;}
+function updateHUD(){
+  document.getElementById('scoreHud').textContent=score;
+  document.getElementById('bestHud').textContent=getBest();
+  document.getElementById('playersHud').textContent=getBoard().length;
+}
+function showLeaderboard(){
+  const board=getBoard();
+  const el=document.getElementById('lbContent');
+  if(!board.length){
+    el.innerHTML='<div style="color:#888;text-align:center;margin-top:20px">Ещё никто не записан.<br>Будь первым героем!</div>';
+  } else {
+    const medals=['🥇','🥈','🥉'],classes=['gold','silver','bronze'];
+    el.innerHTML=board.slice(0,10).map((e,i)=>`
+      <div class="lb-row ${classes[i]||''}">
+        <span class="lb-rank">${medals[i]||'#'+(i+1)}</span>
+        <span class="lb-name">${e.name}</span>
+        <span class="lb-score">💰 ${e.score}</span>
+      </div>`).join('');
+  }
+  document.getElementById('leaderboard').style.display='flex';
+}
+function hideLeaderboard(){document.getElementById('leaderboard').style.display='none';}
+function checkTopScore(){const b=getBoard();if(score===0)return false;if(b.length<10)return true;return score>b[b.length-1].score;}
+function submitScore(){
+  const name=document.getElementById('playerName').value.trim()||'Аноним';
+  const board=getBoard();
+  board.push({name,score});
+  board.sort((a,b)=>b.score-a.score);
+  saveBoard(board.slice(0,10));
+  document.getElementById('nameInput').style.display='none';
+  updateHUD();
+  showGameOver();
+}
+function tryNameInput(){
+  if(checkTopScore()){
+    document.getElementById('playerName').value='';
+    document.getElementById('nameInput').style.display='flex';
+  } else { showGameOver(); }
+}
+
+// SKIN
+function loadSkin(e){
+  const file=e.target.files[0]; if(!file)return;
+  const img=new Image();
+  img.onload=()=>{customSkin=img;showQuote("Скин загружен! Красава 🎨");};
+  img.src=URL.createObjectURL(file);
+}
+
+// QUOTES
+const quotes=["Zug zug!","Stop poking me!","Ready to work!","Me not that kind of orc!","Dabu!","Work work.","For the Alliance!","Lok'tar ogar!"];
+let quoteTimeout=null;
+function showQuote(text){
+  const el=document.getElementById('quoteBox');
+  el.textContent=text; el.classList.add('show');
+  clearTimeout(quoteTimeout);
+  quoteTimeout=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+const memeDeath=[
+  "Это не баг — это фича Бурда 💀",
+  "Battle.net 2003 не принял бы тебя...",
+  "Даже крипы летают дольше",
+  "Варкрафт 4 выйдет быстрее чем твой рекорд",
+  "Arthas disappointed 😔",
+  "Gg no re, брат 💀",
+];
+
+function startGame(){
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('nameInput').style.display='none';
+  bird={x:80,y:250,vy:0,angle:0,flapAnim:0};
+  pipes=[];particles=[];score=0;pipeTimer=0;frame=0;
+  state='playing';
+  showQuote("For the Alliance! 🦅");
+  updateHUD();
+}
+
+function flap(){
+  if(state!=='playing')return;
+  bird.vy=FLAP; bird.flapAnim=8;
+  if(Math.random()<0.12) showQuote(quotes[Math.floor(Math.random()*quotes.length)]);
+}
+
+function addParticle(x,y,color){
+  for(let i=0;i<8;i++) particles.push({x,y,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,life:30,color});
+}
+
+function spawnPipe(){
+  pipes.push({x:400,top:60+Math.random()*(500-PIPE_GAP-120),scored:false});
+}
+
+function drawBG(){
+  const sky=ctx.createLinearGradient(0,0,0,500);
+  sky.addColorStop(0,'#0d1a3a');sky.addColorStop(0.5,'#1a3060');sky.addColorStop(1,'#2a1a0a');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,400,500);
+  ctx.fillStyle='rgba(255,255,200,0.6)';
+  for(let i=0;i<40;i++)ctx.fillRect((i*97+frame*0.05)%400,(i*53)%200,1,1);
+  ctx.fillStyle='#fffde0';ctx.shadowBlur=20;ctx.shadowColor='#fffde0';
+  ctx.beginPath();ctx.arc(340,50,22,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  clouds.forEach(c=>{
+    c.x-=c.s;if(c.x<-100)c.x=420;
+    ctx.fillStyle='rgba(100,130,180,0.18)';
+    ctx.beginPath();ctx.ellipse(c.x,c.y,c.w,22,0,0,Math.PI*2);ctx.fill();
+  });
+  const g=ctx.createLinearGradient(0,460,0,500);
+  g.addColorStop(0,'#2d4a1a');g.addColorStop(1,'#1a2d0a');
+  ctx.fillStyle=g;ctx.fillRect(0,460,400,40);
+  ctx.fillStyle='#3a6020';
+  for(let i=0;i<20;i++)ctx.fillRect(i*22-((frame*PIPE_SPEED)%22),460,12,3);
+}
+
+function drawTower(x,y,h,flipped){
+  if(h<=0)return;
+  ctx.save();
+  if(flipped){ctx.translate(x+PIPE_W/2,y+h);ctx.scale(1,-1);ctx.translate(-(x+PIPE_W/2),-y);}
+  const gr=ctx.createLinearGradient(x,0,x+PIPE_W,0);
+  gr.addColorStop(0,'#4a3820');gr.addColorStop(0.3,'#6b5530');gr.addColorStop(0.7,'#5a4425');gr.addColorStop(1,'#3a2810');
+  ctx.fillStyle=gr;ctx.fillRect(x,y,PIPE_W,h);
+  ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1;
+  for(let r=0;r<Math.ceil(h/18);r++)
+    for(let c=0;c<3;c++)
+      ctx.strokeRect(x+c*(PIPE_W/3)+(r%2===0?0:PIPE_W/6),y+r*18,PIPE_W/3,18);
+  ctx.fillStyle='#7a5c2a';ctx.fillRect(x-4,y+h-14,PIPE_W+8,14);
+  ctx.fillStyle='#8b6b30';
+  for(let i=0;i<4;i++)ctx.fillRect(x-4+i*15,y+h-26,10,14);
+  if(h>60){
+    ctx.fillStyle='#5a3a10';ctx.fillRect(x+PIPE_W/2-2,y+h-50,4,14);
+    ctx.fillStyle='#ff6600';ctx.shadowBlur=8;ctx.shadowColor='#ff6600';
+    ctx.beginPath();ctx.arc(x+PIPE_W/2,y+h-52,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle=`rgba(255,200,0,${0.5+Math.sin(frame*0.3)*0.3})`;
+    ctx.beginPath();ctx.arc(x+PIPE_W/2,y+h-55,3,0,Math.PI*2);ctx.fill();
+  }
+  if(h>100){ctx.font='16px serif';ctx.fillText('💀',x+PIPE_W/2-8,y+h-60);}
+  ctx.restore();
+}
+
+function drawBird(){
+  const {x,y,angle,flapAnim}=bird;
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.max(-0.5,Math.min(1.0,angle)));
+  if(customSkin){
+    ctx.drawImage(customSkin,-20,-18,40,36);
+  } else {
+    ctx.shadowBlur=10;ctx.shadowColor='rgba(255,180,0,0.5)';
+    const wy=Math.sin(frame*0.25)*5+(flapAnim>0?-8:0);
+    ctx.fillStyle='#c8a030';ctx.beginPath();ctx.ellipse(-12,wy-4,16,8,-0.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#a07820';ctx.beginPath();ctx.ellipse(8,wy-2,12,6,0.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d4a040';ctx.beginPath();ctx.ellipse(0,0,14,10,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f0c050';ctx.beginPath();ctx.arc(12,-5,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e8a000';ctx.beginPath();ctx.moveTo(19,-5);ctx.lineTo(26,-4);ctx.lineTo(19,-2);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(14,-7,2.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(15,-7.5,1,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#c8a030';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-12,2);ctx.quadraticCurveTo(-22,8,-18,14);ctx.stroke();
+    ctx.fillStyle='#a07020';ctx.beginPath();ctx.arc(-18,15,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#1a3a8a';ctx.fillRect(-5,-3,8,9);
+    ctx.fillStyle='#ffd700';ctx.font='bold 7px serif';ctx.fillText('A',-3,5);
+    ctx.shadowBlur=0;
+  }
+  ctx.restore();
+}
+
+function drawParticles(){
+  particles.forEach(p=>{ctx.globalAlpha=p.life/30;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;
+}
+
+function drawScoreOnCanvas(){
+  ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(130,8,140,36);
+  ctx.strokeStyle='#ffd700';ctx.lineWidth=1.5;ctx.strokeRect(130,8,140,36);
+  ctx.fillStyle='#ffd700';ctx.font='bold 22px Georgia';ctx.textAlign='center';
+  ctx.shadowBlur=8;ctx.shadowColor='#ff8800';
+  ctx.fillText('💰 '+score,200,33);
+  ctx.shadowBlur=0;ctx.textAlign='left';
+}
+
+function checkCollision(){
+  const R=12;
+  if(bird.y-R<0||bird.y+R>460)return true;
+  for(const p of pipes){
+    if(bird.x+R>p.x&&bird.x-R<p.x+PIPE_W){
+      if(bird.y-R<p.top||bird.y+R>p.top+PIPE_GAP)return true;
+    }
+  }
+  return false;
+}
+
+function showGameOver(){
+  const ov=document.getElementById('overlay');
+  ov.style.display='flex';
+  const best=getBest();
+  const isRecord=score>=best&&score>0;
+  let meme=memeDeath[Math.floor(Math.random()*memeDeath.length)];
+  if(score>=10)meme="Ты лучше 90% игроков Battle.net 2003! 🏆";
+  if(score===0)meme="Даже крипы летают дольше... 💀";
+  ov.innerHTML=`
+    <div class="overlay-title" style="color:#ff4444">☠️ Slain!</div>
+    <div class="score-display">${score}</div>
+    ${isRecord?'<div style="color:#ffd700;font-size:13px;margin-bottom:4px">🏆 НОВЫЙ РЕКОРД!</div>':''}
+    <div class="meme-text">${meme}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+      <button class="wc3-btn" onclick="startGame()">🔄 Ещё раз</button>
+      <button class="wc3-btn" onclick="showLeaderboard()">🏆 Рейтинг</button>
+    </div>
+    <div style="margin-top:10px;color:#88aaff;font-size:11px">📱 @burdxd &nbsp;|&nbsp; 🎰 @burdgambling</div>
+  `;
+}
+
+function gameLoop(){
+  requestAnimationFrame(gameLoop);
+  frame++;
+  drawBG();
+  if(state==='playing'){
+    bird.vy+=GRAVITY;bird.y+=bird.vy;
+    bird.angle=bird.vy*0.06;
+    if(bird.flapAnim>0)bird.flapAnim--;
+    pipeTimer++;
+    if(pipeTimer>95){spawnPipe();pipeTimer=0;}
+    pipes.forEach(p=>{
+      p.x-=PIPE_SPEED;
+      if(!p.scored&&p.x+PIPE_W<bird.x){
+        p.scored=true;score++;updateHUD();
+        addParticle(bird.x,bird.y,'#ffd700');
+        if(score===5)showQuote("Dabu! Продолжай! 🦅");
+        if(score===10)showQuote("By Dalaran! Легенда! 💰");
+        if(score===20)showQuote("Lok'tar ogar! Непобедим!");
+      }
+    });
+    pipes=pipes.filter(p=>p.x>-PIPE_W-10);
+    particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--;});
+    particles=particles.filter(p=>p.life>0);
+    if(checkCollision()){
+      state='dead';
+      addParticle(bird.x,bird.y,'#ff4444');
+      showQuote("I am... slain! ☠️");
+      setTimeout(tryNameInput,800);
+    }
+  }
+  pipes.forEach(p=>{drawTower(p.x,0,p.top,true);drawTower(p.x,p.top+PIPE_GAP,500-(p.top+PIPE_GAP),false);});
+  if(state!=='dead')drawBird();
+  drawParticles();
+  if(state==='playing')drawScoreOnCanvas();
+}
+
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap();}});
+canvas.addEventListener('click',flap);
+gameLoop();
+updateHUD();
+</script>
+</body>
+</html>
